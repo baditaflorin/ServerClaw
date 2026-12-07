@@ -1,0 +1,14 @@
+diff --git a/wgengine/magicsock/magicsock.go b/wgengine/magicsock/magicsock.go
+--- a/wgengine/magicsock/magicsock.go
++++ b/wgengine/magicsock/magicsock.go
+@@ -1627,6 +1627,10 @@ func (c *Conn) sendUDPBatch(flow int, addr epAddr, buffs [][]byte, offset int) (
+ // sendUDP sends UDP packet b to ipp.
+ // See sendAddr's docs on the return value meanings.
+ func (c *Conn) sendUDP(ipp netip.AddrPort, b []byte, isDisco bool, isGeneveEncap bool) (sent bool, err error) {
++	if isDisco && privateDiscoOnLinkOnly() && suppressOffLinkPrivateDisco(ipp.Addr(), c.netMon.InterfaceState(), privateDiscoExcludedInterfaces()) {
++		metricPrivateDiscoOffLinkSuppressed.Add(1)
++		return false, nil
++	}
+ 	if !hasUDPTransport {
+ 		return false, errNoUDP
+ 	}
