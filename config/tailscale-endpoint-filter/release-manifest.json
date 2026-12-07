@@ -5,6 +5,12 @@
   "upstream_patch": "https://github.com/tailscale/tailscale/pull/17762",
   "patch_sha256": "1ac7e039a39e7321c54c573ff071c4ad0cd2904c73a4e088f15480fd0afc0c20",
   "releases": {
+    "1.106.4": {
+      "source_commit": "495fc46e0376ace00c2c941cafd9d43a7be01e73",
+      "static_binary_sha256": "063e2538d99bec9e05030945dee7b7b39f834f4c6bf6e450e992e4273d4f94d5",
+      "sender_hook": "sender-hook-1.106.patch",
+      "sender_hook_sha256": "9c479aa45f52511bc8d25ad8abc6e526bad29c1b83888019f1429e5bbe974015"
+    },
     "1.104.7": {
       "source_commit": "cbc74fe48ef1b1649f69a4d9a602319427e25102",
       "static_binary_sha256": "052b8f41ca31fc5a30717a646d23605c0f437e60acc30e2584b35d2fb053f844",

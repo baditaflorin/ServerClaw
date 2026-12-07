@@ -116,6 +116,29 @@ steps:
       - cp config/tailscale-endpoint-filter/endpoint_filter_test.go /tmp/tailscale-source-1024/net/netmon/endpoint_filter_local_test.go
       - (cd /tmp/tailscale-source-1024 && go test ./net/netmon)
       - (cd /tmp/tailscale-source-1024 && go test ./wgengine/magicsock -run 'Test(SuppressOffLinkPrivateDisco|OffLinkDiscoveryStopsBeforeSocketWrite)$' -count=1)
+      - git clone --depth 1 --branch v1.106.4 https://github.com/tailscale/tailscale.git /tmp/tailscale-source-1064
+      - test "$(git -C /tmp/tailscale-source-1064 rev-parse HEAD)" = 495fc46e0376ace00c2c941cafd9d43a7be01e73
+      - git -C /tmp/tailscale-source-1064 apply --unidiff-zero "$PWD/config/tailscale-endpoint-filter/upstream-17762.patch"
+      - git -C /tmp/tailscale-source-1064 apply "$PWD/config/tailscale-endpoint-filter/sender-hook-1.106.patch"
+      # The 1.106 hook must be the first statement of sendUDP (build.sh enforces the same).
+      - awk '/^func \(c \*Conn\) sendUDP\(/ {seen=1; next} seen {print; exit}' /tmp/tailscale-source-1064/wgengine/magicsock/magicsock.go | grep -q 'privateDiscoOnLinkOnly()'
+      - cp config/tailscale-endpoint-filter/private_discovery_filter.go config/tailscale-endpoint-filter/private_discovery_filter_test.go /tmp/tailscale-source-1064/wgengine/magicsock/
+      - cp config/tailscale-endpoint-filter/endpoint_filter_test.go /tmp/tailscale-source-1064/net/netmon/endpoint_filter_local_test.go
+      - (cd /tmp/tailscale-source-1064 && go test ./net/netmon)
+      - (cd /tmp/tailscale-source-1064 && go test ./wgengine/magicsock -run 'Test(SuppressOffLinkPrivateDisco|OffLinkDiscoveryStopsBeforeSocketWrite)$' -count=1)
+    when:
+      - event: manual
+      - event: [push, pull_request]
+        path:
+          include:
+            - config/tailscale-endpoint-filter/**
+            - .woodpecker.yml
+
+  # The installer test leaves its fake filter installed, so the 1.106.4 run needs its own container.
+  validate-tailscale-endpoint-filter-installer-1106:
+    image: golang@sha256:ec47ea3725fea0cc88f6de94919aef19f40f12fc1ec0e2d1b3426dbf15ecca04
+    commands:
+      - sh config/tailscale-endpoint-filter/test-installer.sh "$PWD/config/tailscale-endpoint-filter" 1.106.4
     when:
       - event: manual
       - event: [push, pull_request]

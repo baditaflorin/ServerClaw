@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build the reviewed endpoint-discovery patch on an approved Linux builder.
-# Usage: build.sh /absolute/new-build-directory [1.104.7|1.104.5|1.102.4]
+# Usage: build.sh /absolute/new-build-directory [1.106.4|1.104.7|1.104.5|1.102.4]  (default 1.104.7)
 set -eu
 build_dir=${1:?supply a new absolute build directory}
 release=${2:-1.104.7}
@@ -23,6 +23,9 @@ git -C "$build_dir/upstream" apply --unidiff-zero --check "$here/upstream-17762.
 git -C "$build_dir/upstream" apply --unidiff-zero "$here/upstream-17762.patch"
 git -C "$build_dir/upstream" apply --unidiff-zero --check "$here/$sender_hook"
 git -C "$build_dir/upstream" apply --unidiff-zero "$here/$sender_hook"
+# A hook patch without context applies at its line number even when the function moved (the 1.104 hook lands inside
+# SendTo on 1.106.4). Require the hook to be the first statement of sendUDP before spending a build on it.
+awk '/^func \(c \*Conn\) sendUDP\(/ {seen=1; next} seen {print; exit}' "$build_dir/upstream/wgengine/magicsock/magicsock.go" | grep -q 'privateDiscoOnLinkOnly()' || { echo 'sender hook is not at the start of sendUDP' >&2; exit 1; }
 cp "$here/private_discovery_filter.go" "$here/private_discovery_filter_test.go" "$build_dir/upstream/wgengine/magicsock/"
 cp "$here/endpoint_filter_test.go" "$build_dir/upstream/net/netmon/endpoint_filter_local_test.go"
 docker run --rm --cpus 4 --memory 6g --user "$(id -u):$(id -g)" \
